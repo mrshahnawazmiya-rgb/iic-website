@@ -74,7 +74,11 @@ function useOnScreen(ref: RefObject<HTMLElement | null>, onChange: (visible: boo
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => onChange(e.isIntersecting), { threshold: 0.2 });
+    // On screen = 20% of the diagram shows, or it fills half the window (short windows never show 20% of a tall diagram).
+    const io = new IntersectionObserver(([e]) => {
+      const fillsWindow = e.rootBounds ? e.intersectionRect.height >= e.rootBounds.height * 0.5 : false;
+      onChange(e.isIntersecting && (e.intersectionRatio >= 0.2 || fillsWindow));
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
     io.observe(el);
     return () => io.disconnect();
   }, [ref, onChange]);
